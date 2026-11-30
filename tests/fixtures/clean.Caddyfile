@@ -1,0 +1,39 @@
+# CaddySeeker demo fixture — hardened configuration.
+# CaddySeeker should report zero findings on this file.
+
+{
+	admin off
+}
+
+example.com {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'"
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	root * /var/www/example
+
+	try_files {path} {path}/index.php index.php
+	php_fastcgi unix//run/php/php-fpm.sock
+
+	file_server
+
+	rate_limit {
+		zone api {
+			key {remote_host}
+			events 100
+			window 1m
+		}
+	}
+
+	reverse_proxy https://api.internal:8443 {
+		header_up Host {upstream_hostport}
+	}
+
+	tls {
+		protocols tls1.2 tls1.3
+	}
+}

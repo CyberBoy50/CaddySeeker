@@ -1,0 +1,67 @@
+{
+  "admin": {
+    "disabled": true
+  },
+  "apps": {
+    "http": {
+      "servers": {
+        "srv0": {
+          "listen": [
+            ":443"
+          ],
+          "routes": [
+            {
+              "handle": [
+                {
+                  "handler": "headers",
+                  "response": {
+                    "set": {
+                      "Content-Security-Policy": [
+                        "default-src 'self'"
+                      ],
+                      "Referrer-Policy": [
+                        "strict-origin-when-cross-origin"
+                      ],
+                      "Strict-Transport-Security": [
+                        "max-age=31536000"
+                      ],
+                      "X-Content-Type-Options": [
+                        "nosniff"
+                      ],
+                      "X-Frame-Options": [
+                        "DENY"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "handler": "file_server"
+                },
+                {
+                  "handler": "reverse_proxy",
+                  "transport": {
+                    "headers": {
+                      "Host": [
+                        "{http.reverse_proxy.upstream.hostport}"
+                      ]
+                    },
+                    "protocol": "http",
+                    "tls": {}
+                  },
+                  "upstreams": [
+                    {
+                      "dial": "api.internal:8443"
+                    }
+                  ]
+                },
+                {
+                  "handler": "rate_limit"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

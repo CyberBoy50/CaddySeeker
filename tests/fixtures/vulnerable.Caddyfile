@@ -1,0 +1,43 @@
+# CaddySeeker demo fixture — INTENTIONALLY INSECURE.
+# Do not use as a real configuration. Every bad practice here is
+# deliberate so the auditor has something to find.
+
+{
+	debug
+	admin :2019
+	auto_https off
+	metrics
+	default_bind 0.0.0.0
+}
+
+http://vuln.example.com {
+	reverse_proxy http://backend:8080 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+
+	file_server browse
+
+	php_fastcgi unix//run/php/php-fpm.sock
+}
+
+example.com {
+	reverse_proxy https://api.internal:8443
+
+	file_server browse
+
+	handle /debug/* {
+		reverse_proxy localhost:6060
+	}
+
+	handle /metrics* {
+		reverse_proxy localhost:2019
+	}
+
+	tls {
+		protocols tls1.0 tls1.2
+		ciphers TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+		insecure_secrets_log /tmp/keylog.txt
+	}
+}
